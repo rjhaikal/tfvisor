@@ -1,0 +1,39 @@
+# Full platform lab for a 128 GB host: control VM, Kubernetes, fake bare metal, network lab.
+host:
+  max_memory_gib: 116 # leave about 8 GB for the host
+
+images:
+  ubuntu-24.04: /data/images/ubuntu-24.04.img
+
+networks:
+  net-lab: { cidr: 10.10.10.0/24 }
+  # Provisioning network. DHCP stays off, because the PXE server must own it.
+  net-pxe: { cidr: 10.10.11.0/24, mode: isolated }
+
+defaults:
+  image: ubuntu-24.04
+  network: net-lab
+
+vms:
+  control:
+    vcpus: 4
+    memory: 12
+    disk: 100
+    nics:
+      - { network: net-lab, ip: 10.10.10.10 }
+      - { network: net-pxe, ip: 10.10.11.10 }
+
+  cp1: { vcpus: 4, memory: 8, disk: 50, ip: 10.10.10.11 }
+  cp2: { vcpus: 4, memory: 8, disk: 50, ip: 10.10.10.12 }
+  cp3: { vcpus: 4, memory: 8, disk: 50, ip: 10.10.10.13 }
+
+  worker1: { vcpus: 8, memory: 16, disk: 100, ip: 10.10.10.21 }
+  worker2: { vcpus: 8, memory: 16, disk: 100, ip: 10.10.10.22 }
+  worker3: { vcpus: 8, memory: 16, disk: 100, ip: 10.10.10.23 }
+
+  # Fake bare metal: blank disk, UEFI, boots over PXE, power managed over Redfish.
+  bm1: &bm { image: none, firmware: uefi, boot: network, vcpus: 2, memory: 8, disk: 40, nics: [{ network: net-pxe }] }
+  bm2: *bm
+  bm3: *bm
+
+  netlab: { vcpus: 4, memory: 8, disk: 40, ip: 10.10.10.31 }

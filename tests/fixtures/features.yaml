@@ -1,0 +1,17 @@
+images:
+  ubuntu: /data/images/ubuntu.img
+networks:
+  net-a: { cidr: 10.0.0.0/24 }
+  net-b: { cidr: 10.0.1.0/24, mode: isolated, dhcp: true }
+defaults: { image: ubuntu, network: net-a }
+vms:
+  # static IP plus a second NIC on DHCP, and one extra disk
+  app:
+    memory: 4
+    extra_disks: [10]
+    autostart: true
+    nics:
+      - { network: net-a, ip: 10.0.0.10 }
+      - { network: net-b }
+  # blank netboot machine
+  metal: { image: none, firmware: uefi, boot: network, nics: [{ network: net-b, mac: "52:54:00:AA:BB:CC" }] }

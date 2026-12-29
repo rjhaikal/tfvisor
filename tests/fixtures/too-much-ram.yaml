@@ -1,0 +1,9 @@
+host: { max_memory_gib: 8 }
+images:
+  ubuntu: /data/images/ubuntu.img
+networks:
+  net-a: { cidr: 10.0.0.0/24 }
+defaults: { image: ubuntu, network: net-a }
+vms:
+  vm1: { ip: 10.0.0.10, memory: 6 }
+  vm2: { ip: 10.0.0.11, memory: 6 }

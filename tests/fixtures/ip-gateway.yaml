@@ -1,0 +1,7 @@
+images:
+  ubuntu: /data/images/ubuntu.img
+networks:
+  net-a: { cidr: 10.0.0.0/24 }
+defaults: { image: ubuntu, network: net-a }
+vms:
+  vm1: { ip: 10.0.0.1 }
