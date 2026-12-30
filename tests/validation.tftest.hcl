@@ -85,3 +85,19 @@ run "rejects_missing_ssh_key" {
   }
   expect_failures = [terraform_data.validate]
 }
+
+run "rejects_missing_lab" {
+  command = plan
+  variables {
+    lab_file = "tests/fixtures/does-not-exist.yaml"
+  }
+  expect_failures = [terraform_data.validate]
+}
+
+run "rejects_duplicate_across_files" {
+  command = plan
+  variables {
+    lab_file = "tests/fixtures/folder-duplicate.yaml"
+  }
+  expect_failures = [terraform_data.validate]
+}

@@ -1,0 +1,4 @@
+networks:
+  net-b: { cidr: 10.0.1.0/24, mode: isolated }
+vms:
+  db1: { nics: [{ network: net-b, ip: 10.0.1.11 }] }

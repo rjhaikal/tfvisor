@@ -33,6 +33,16 @@ Every key in `~/.ssh/authorized_keys` on the host can log in to the VMs. Passwor
 
 **One workspace is one lab, with its own state.** `labs/demo.yaml` belongs to workspace `demo`, so applying one lab can never delete another.
 
+A bigger lab can be a folder. Workspace `shop` reads every YAML file in `labs/shop/` and merges them:
+
+```
+labs/shop/network.yaml    # images, networks, defaults
+labs/shop/web.yaml        # vms: ...
+labs/shop/db.yaml         # vms: ...
+```
+
+VM names, network names and subnets must be unique across all labs, because they share one libvirt host. A clash fails the apply and leaves the other lab alone.
+
 ## Lab file
 
 Memory is in GiB and disk size is in GiB. Unknown keys are rejected, so a typo fails the plan.
@@ -81,9 +91,13 @@ What happens when you change an existing VM:
 
 | Change | Result |
 |---|---|
-| `vcpus`, `memory`, `firmware`, `boot`, NICs | The VM shuts down cleanly (forced after 2 minutes), is updated and starts again |
+| `vcpus`, `memory`, `firmware`, `boot` | The VM shuts down cleanly (forced after 2 minutes), is updated and starts again |
+| A new entry in `nics` | Same, but the new NIC stays down until you configure it inside the VM or rebuild the VM |
 | `ip`, `user`, `packages`, `runcmd`, `disk`, `image` | Nothing, until you rebuild the VM |
-| A new entry in `extra_disks` | The disk is created, and the VM restarts with it |
+| A new entry in `extra_disks` | The disk is created, and the VM restarts with it. Add new entries at the end |
+| A removed entry in `extra_disks` | The **last** disk is deleted, whichever entry you removed |
+| A disk attached with `virsh attach-disk` | Detached again the next time tfvisor updates the VM. The file stays in the pool |
+| `cidr` of a network | The network is replaced, and running VMs lose their connection. Destroy the lab first |
 
 After a host reboot, the plan wants to add `libvirt_cloudinit_disk` resources. That is harmless: the provider keeps those files in `/tmp`. The VMs are not touched.
 

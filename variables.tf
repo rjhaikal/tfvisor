@@ -1,5 +1,5 @@
 variable "lab_file" {
-  description = "Path to the lab YAML. Defaults to labs/<workspace>.yaml, so every lab has its own state."
+  description = "Path to the lab YAML. Defaults to labs/<workspace>.yaml and labs/<workspace>/*.yaml, so every lab has its own state."
   type        = string
   default     = null
 }
