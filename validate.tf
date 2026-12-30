@@ -23,6 +23,11 @@ locals {
     flatten([for n, vm in try(local.lab.vms, {}) : [for i, nic in try(vm.nics, []) : [for k in setsubtract(keys(nic), local.allowed_keys.nic) : "vms.${n}.nics[${i}].${k}"]]]),
   ))
 
+  defined_names = flatten([
+    for doc in local.lab_docs : [for section in try(keys(doc), []) : [for name in try(keys(doc[section]), []) : "${section}.${name}"]]
+  ])
+  duplicate_names = distinct([for n in local.defined_names : n if length([for m in local.defined_names : m if m == n]) > 1])
+
   bad_names = [
     for n in concat(keys(local.vms), keys(local.networks)) : n
     if !can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", n))
@@ -49,6 +54,15 @@ locals {
 
 resource "terraform_data" "validate" {
   lifecycle {
+    # Without this, a lab that was moved or misspelled would look like "delete every VM".
+    precondition {
+      condition     = length(local.lab_files) > 0
+      error_message = "No lab found. Create ${local.lab_file} or ${local.lab_dir}/*.yaml, or select another workspace."
+    }
+    precondition {
+      condition     = length(local.duplicate_names) == 0
+      error_message = "Defined in more than one file of this lab: ${join(", ", local.duplicate_names)}"
+    }
     precondition {
       condition     = length(local.unknown_keys) == 0
       error_message = "Unknown keys in the lab file: ${join(", ", local.unknown_keys)}"

@@ -2,8 +2,21 @@
 # Everything after this file works on local.networks and local.vms only.
 
 locals {
+  # A lab is one file, labs/<workspace>.yaml, or a folder, labs/<workspace>/*.yaml.
   lab_file = coalesce(var.lab_file, "${path.root}/labs/${terraform.workspace}.yaml")
-  lab      = yamldecode(file(local.lab_file))
+  lab_dir  = trimsuffix(local.lab_file, ".yaml")
+  lab_files = concat(
+    fileexists(local.lab_file) ? [local.lab_file] : [],
+    [for f in sort(fileset(local.lab_dir, "*.yaml")) : "${local.lab_dir}/${f}"],
+  )
+
+  # Every file may hold any part of the lab. Sections with the same name are merged.
+  # A file with only comments is not valid YAML for yamldecode, so it counts as empty.
+  lab_docs = [for f in local.lab_files : yamldecode(can(regex("(?m)^\\s*[^#\\s]", file(f))) ? file(f) : "{}")]
+  lab = {
+    for section in distinct(flatten([for doc in local.lab_docs : try(keys(doc), [])])) :
+    section => merge([for doc in local.lab_docs : try(doc[section], {})]...)
+  }
 
   max_memory_gib = try(local.lab.host.max_memory_gib, null)
   pool           = try(local.lab.host.pool, "vms")

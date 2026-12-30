@@ -61,3 +61,14 @@ run "features" {
     error_message = "net-b must be isolated with DHCP in the upper half."
   }
 }
+
+run "folder_lab" {
+  command = plan
+  variables {
+    lab_file = "tests/fixtures/folder.yaml"
+  }
+  assert {
+    condition     = join(",", keys(libvirt_domain.this)) == "db1,web1" && join(",", keys(libvirt_network.this)) == "net-a,net-b"
+    error_message = "A folder lab must merge the VMs and networks of all its files."
+  }
+}
